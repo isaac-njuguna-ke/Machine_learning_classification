@@ -1,0 +1,338 @@
+---
+title: "Multi-class Benchmark Classification pipeline"
+author: "Isaac Njuguna"
+date: "2026-11-20"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    toc-title: "Contents"
+    number-sections: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: true
+    page-layout: full
+    smooth-scroll: true
+    embed-resources: true
+execute:
+  eval: true
+  echo: true
+  warning: false
+  message: false
+ 
+---
+
+# Introduction
+This project implements an end to end multi class classification pipeline using the iris dataset.The goal is to build,train and benchmark supervised machine leraning model to accurately classify flowers species based on their features.
+
+## Project overview
+* **Data loading and Exploration:** load the benchmark dataset using pandas and visualize feature distributions using seaborn pairplots
+* **Data preprocessing:**Split the data into 80/20 train-test ratio and apply feature scaling using 'StandardScaler'.
+* **Model Training:**Train both **Logistic Regression** and **Decision Tree** calssifiers on the preprocessed data.
+* **Model Evaluation & Benchmarking:** Evaluate performance using accuracy,precision,recall and F1-score metrics,and plot a confusion matrix heatmap[cite:6]
+
+## Importing Libraries
+In this section we import the necessary python libraries for data manipulation,visualization,preprocessing,model training and evaluation
+```{python}
+# Import necessary libraries
+import pandas as pd   #loading and manipulating datasets
+import numpy as np    #performing numerical calculations
+import matplotlib.pyplot as plt #creating graphs$plots
+import seaborn as sns  #creating statistical visualization
+
+from sklearn.model_selection import train_test_split #splitting data into training&testing 
+from sklearn.preprocessing import StandardScaler  #normalizing data
+from sklearn.linear_model import LogisticRegression #building a classification model
+from sklearn.tree import DecisionTreeClassifier #building a decision tree model
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    classification_report, 
+    confusion_matrix) #evaluating model performance
+from sklearn.inspection import DecisionBoundaryDisplay
+print("Libraries imported successfully!")
+```
+
+## Data loading and Exploration
+In this section we will load the dataset,inspect its content and understand its structure before analysis
+```{python}
+df=pd.read_csv("iris.csv")
+df.head()
+```
+
+```{python}
+#check data dimensions
+df.shape
+```
+```{python}
+#check of missing values in each column
+df.isnull().sum()
+```
+```{python}
+#display dataset information
+df.info()
+#generate descriptive statistics
+df.describe()
+```
+## Data cleaning and preprocessing
+Data cleaning & preprocessing involve identifying & correcting errors in a dataset.This process helps to improve data quality and ensures that the dataset is suitable for analysis
+```{python}
+#check of duplicates
+df.duplicated().sum()
+#remove duplicate rows
+df=df.drop_duplicates()
+```
+```{python}
+#data types
+df.dtypes
+```
+```{python }
+#check the new dataset dimensions
+df.shape
+#display the cleaned data
+df.head()
+```
+
+## Exploratory Data Analysis(including seaborn pairplots)
+TO explore the iris dataset,understand the distribution of flowers measurements and identify relationships between the different features
+```{python}
+#create pairplot
+sns.pairplot(df,hue='species')
+plt.show()
+```
+**we plot a histogram to examine the ditribution of numerical features and understand how the measurements are spread across the dataset**
+```{python}
+df.hist(figsize=(10,8))
+plt.show()
+```
+**Examine relationships using correlation matrix**
+```{python}
+correlation=df.select_dtypes(include='number').corr()
+#plot corr heatmap
+sns.heatmap(correlation,annot=True,cmap='coolwarm')
+plt.title('Correlation Heatmap')
+plt.show()
+```
+## Train/test dataset splitting
+We partition the dataset into training and testing subsets using 80/20 split ratio,then we apply stratify sampling to maintain consistent class distribution across subsets
+```{python}
+#separate the features(x) and target(y)
+x=df.drop('species',axis=1)
+y=df['species']
+#split the dataset
+x_train,x_test,y_train,y_test = train_test_split(
+x,y,
+test_size=0.2,
+random_state=42,
+stratify=y
+)
+print("Training data:",x_train.shape)
+print("Testing data:",x_test.shape)
+```
+
+## Feature scaling using StandardScaler
+This code standardizes the training and testing features using StandardScaler to ensure all variables have a mean of 0 and a standard deviation of 1. It fits the scaler on the training data and applies that same transformation to both sets to prevent data leakage.
+```{python}
+# Initialize the scaler
+scaler = StandardScaler()
+
+# Fit on training data and transform it
+x_train_scaled = scaler.fit_transform(x_train)
+
+# Transform testing data using the SAME fitted scaler
+x_test_scaled = scaler.transform(x_test)
+
+print("Feature scaling completed successfully!")
+```
+## Train a logistic regression model
+**Logistic Regression Model**
+Logistic Regression is a supervised machine learning algorithm used for classification. In this project, it is used to classify Iris flowers into three species: Setosa, Versicolor, and Virginica. The model is trained using the scaled training data and then used to make predictions on the testing data.
+```{python}
+#create the model
+log_model=LogisticRegression(random_state=42)
+#train the model
+log_model.fit(x_train_scaled,y_train)
+#make prediction
+y_pred_log=log_model.predict(x_test_scaled)
+print(y_pred_log)
+
+```
+
+## Train a decision Tree Classifier
+**Decision Tree Model**
+A Decision Tree is a supervised machine learning algorithm used for classification. It makes predictions by splitting data into branches based on different feature values. In this project, the Decision Tree model is trained to classify Iris flowers into Setosa, Versicolor, and Virginica species. The trained model is then used to predict the species in the testing dataset.
+```{python}
+#create the model
+dt_model=DecisionTreeClassifier(random_state=42)
+#Train the model
+dt_model.fit(x_train_scaled,y_train)
+#make predictions
+y_pred_dt=dt_model.predict(x_test_scaled)
+print(y_pred_dt)
+```
+```{python}
+print("Actual values")
+print(y_test.values)
+
+print("Predicted values")
+print(y_pred_dt)
+```
+
+## 9.Model evaluation
+**For logistic Regression**
+```{python}
+print("Logistic Regression Evaluation")
+
+print("Accuracy:", accuracy_score(y_test, y_pred_log))
+print("Precision:", precision_score(y_test, y_pred_log, average='weighted'))
+print("Recall:", recall_score(y_test, y_pred_log, average='weighted'))
+print("F1-score:", f1_score(y_test, y_pred_log, average='weighted'))
+
+```
+**insights:**
+The logistic regression model yielded an accuracy, precision, recall, and weighted F1-score of 93.33%, demonstrating robust predictive capability and balanced generalization across all target classes.
+**For decision tree**
+```{python}
+print("\nDecision Tree Evaluation")
+
+print("Accuracy:", accuracy_score(y_test, y_pred_dt))
+print("Precision:", precision_score(y_test, y_pred_dt, average='weighted'))
+print("Recall:", recall_score(y_test, y_pred_dt, average='weighted'))
+print("F1-score:", f1_score(y_test, y_pred_dt, average='weighted'))
+```
+**Insights:**
+The Decision Tree model matched the performance of Logistic Regression, achieving identical scores of 93.33% across accuracy, precision, recall, and weighted F1-score, demonstrating consistent classifier efficacy across different algorithmic approaches.
+## comfusion matrix
+A confusion matrix is used to evaluate the performance of a classification modole by comparing actual values with predicted values.
+it helps us identify how many flowers were correctly and incorrectly classified 
+
+**confusion matrix for logistic regression**
+```{python}
+cm_log = confusion_matrix(y_test, y_pred_log)
+
+plt.figure(figsize=(6, 4))
+sns.heatmap(cm_log, annot=True, fmt='d', cmap='Blues')
+
+plt.title('Logistic Regression Confusion Matrix')
+plt.xlabel('Predicted Label')
+plt.ylabel('Actual Label')
+plt.show()
+```
+
+**confusion matrix for decision tree**
+```{python}
+cm_dt = confusion_matrix(y_test, y_pred_dt)
+
+plt.figure(figsize=(6, 4))
+sns.heatmap(cm_dt, annot=True, fmt='d', cmap='Greens')
+
+plt.title('Decision Tree Confusion Matrix')
+plt.xlabel('Predicted Label')
+plt.ylabel('Actual Label')
+plt.show()
+```
+
+## 11.Decision boundary visualization 
+A decison boundary is avisualization showing how a machine learning model separates diffrent classes
+
+For this assignment we can use two features:
+*sepal length
+*petal length
+since the iris dataset has 4 features but we will only use these two for the visualization
+```{python}
+#select 2 features
+x_2d=df[['sepal_length','petal_length']]
+y_2d=df['species']
+```
+
+**Train  a logistic Regression model for visualization**
+```{python}
+x_train_2d, x_test_2d, y_train_2d, y_test_2d = train_test_split(
+    x_2d, y_2d,
+    test_size=0.2,
+    random_state=42,
+    stratify=y_2d
+)
+
+scaler_2d = StandardScaler()
+
+x_train_2d_scaled = scaler_2d.fit_transform(x_train_2d)
+
+x_test_2d_scaled = scaler_2d.transform(x_test_2d)
+
+log_2d = LogisticRegression(random_state=42)
+
+log_2d.fit(x_train_2d_scaled, y_train_2d)
+```
+
+**plot for logistic regression decision boundary**
+
+```{python}
+plt.figure(figsize=(8, 5))
+DecisionBoundaryDisplay.from_estimator(
+    log_2d,
+    x_train_2d_scaled,
+    response_method="predict",
+    xlabel="Sepal Length (Scaled)",
+    ylabel="Petal Length (Scaled)",
+    alpha=0.3,
+    grid_resolution=200
+)
+
+plt.scatter(
+    x_train_2d_scaled[:, 0],
+    x_train_2d_scaled[:, 1],
+    c=y_train_2d.astype('category').cat.codes,
+    edgecolor='black'
+)
+
+plt.title("Logistic Regression Decision Boundary")
+plt.show()
+```
+**Train the decision tree model**
+```{python}
+dt_2d=DecisionTreeClassifier(random_state=42)
+dt_2d.fit(x_train_2d_scaled,y_train_2d)
+
+```
+**plot of decision tree boundary**
+```{python}
+plt.figure(figsize=(8, 5))
+
+DecisionBoundaryDisplay.from_estimator(
+    dt_2d,
+    x_train_2d_scaled,
+    response_method="predict",
+    xlabel="Sepal Length (Scaled)",
+    ylabel="Petal Length (Scaled)",
+    alpha=0.3,
+    grid_resolution=200
+)
+
+plt.scatter(
+    x_train_2d_scaled[:, 0],
+    x_train_2d_scaled[:, 1],
+    c=y_train_2d.astype('category').cat.codes,
+    edgecolor='black'
+)
+
+plt.title("Decision Tree Decision Boundary")
+plt.show()
+```
+The graph displays:
+* Different background regions representing the three predicted iris species
+* Data points representing individual flowers
+* Decision boundaries showing how the Decision Tree separate the species
+
+## Project conclusion
+Conclusion
+
+The Iris flower classification project successfully demonstrated the use of machine learning in predicting flower species. Data exploration and visualization helped in understanding the dataset, while feature scaling improved data preparation for model training.
+
+Logistic Regression and Decision Tree algorithms were applied to classify the flowers. Their performance was measured using accuracy, precision, recall, and F1-score. Confusion matrices and decision boundary plots provided further insight into how the models performed.
+
+Overall, the project provided practical experience in data analysis, visualization, model development, and evaluation using Python libraries.
